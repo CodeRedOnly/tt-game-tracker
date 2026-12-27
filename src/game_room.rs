@@ -1,14 +1,14 @@
 use crate::player::Player;
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct GameRoom {
-    game_code: String,
     players: Vec<Player>,
     current_player: Option<usize>
 }
 
 impl GameRoom {
-    fn new (game_code: String) -> Self {
-        Self { game_code, players: Vec::new(), current_player: None }
+    pub fn new () -> Self {
+        Self {players: Vec::new(), current_player: None }
     }
 
     fn add_player (&mut self, new_player: Player) {

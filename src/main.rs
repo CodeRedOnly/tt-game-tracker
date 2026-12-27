@@ -1,5 +1,6 @@
 mod game_room;
 mod player;
+mod rooms_manager;
 
 use crate::game_room::GameRoom;
 use crate::player::Player;
