@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>{% block title %}Table Top Game Tracker{% endblock %}</title>
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"
+        >
+        <style>
+            header h1 {
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>{% block page_header %}Table Top Game Tracker {% endblock %}</h1>
+        </header>
+        <main>
+            {% block content %}
+                <h2>Thanks for visiting my site</h2>
+                <p>
+                    More coming soon!
+                </p>
+            {% endblock %}
+        </main>
+        <footer>
+            All Rights Reserved.
+        </footer>
+    </body>
+</html>

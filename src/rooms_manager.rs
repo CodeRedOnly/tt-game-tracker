@@ -8,6 +8,7 @@ const ROOM_CODE_LENGTH: usize = 4;
 const SUCCESS_DELETE_STRING: &str = "Success";
 const FAIL_DELETE_STRING: &str = "Game code not found";
 
+#[derive(Clone)]
 pub struct RoomsManager {
     active_rooms: HashMap<String, GameRoom>
 }
@@ -62,6 +63,12 @@ impl RoomsManager {
             Some(_) => Ok(()),
             None => Err(FAIL_DELETE_STRING)
         }
+    }
+
+    pub fn admin_get_all_room_codes (&self) -> String {
+        let keys: Vec<String> = self.active_rooms.keys().cloned().collect();
+        
+        return keys.join(", ");
     }
 }
 

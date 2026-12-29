@@ -1,0 +1,12 @@
+{% extends "template.html" %}
+
+{% block content %}
+    <h3>
+        {% if let Some(room) = room %}
+            Found the room!
+        {% else %}
+            Room not found!
+        {% endif %}
+    </h3>
+
+{% endblock %}
