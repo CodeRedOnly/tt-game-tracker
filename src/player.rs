@@ -1,7 +1,7 @@
 #[derive(Clone, Debug, PartialEq)]
 pub struct Player {
     id: u32,
-    name: String,
+    pub name: String,
     color: String
 }
 

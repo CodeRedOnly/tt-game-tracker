@@ -1,5 +1,5 @@
 use askama::Template;
-use crate::game_room::GameRoom;
+use crate::player::Player;
 
 #[derive(Template)]
 #[template(path = "template.html")]
@@ -15,5 +15,7 @@ pub struct CreatePage {
 #[derive(Template)]
 #[template(path = "join.html")]
 pub struct JoinPage<'a> {
-    pub room: Option<&'a GameRoom>
+    pub code: &'a String,
+    pub players: &'a Vec<Player>,
+    pub join_action: String
 }
