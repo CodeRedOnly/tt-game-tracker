@@ -1,5 +1,7 @@
 use askama::Template;
 use crate::player::Player;
+use std::collections::HashMap;
+use uuid::Uuid;
 
 #[derive(Template)]
 #[template(path = "template.html")]
@@ -16,6 +18,8 @@ pub struct CreatePage {
 #[template(path = "join.html")]
 pub struct JoinPage<'a> {
     pub code: &'a String,
-    pub players: &'a Vec<Player>,
-    pub join_action: String
+    pub players: &'a HashMap<Uuid, Player>,
+    pub join_action: String,
+    pub leave_action: String,
+    pub session_code: String
 }
