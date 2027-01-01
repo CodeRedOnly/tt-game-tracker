@@ -1,5 +1,8 @@
-use axum::extract::State;
-use axum::response::Html;
+use axum::extract::{State, Request, Path};
+use axum::response::{Html, Response, IntoResponse};
+use axum::middleware::{from_fn, Next};
+use std::collections::HashMap;
+
 use askama::Template;
 use tower_sessions::Session;
 use uuid::Uuid;
@@ -27,6 +30,12 @@ pub struct LeavePath {
     code: String
 }
 
+#[derive(TypedPath, Deserialize)]
+#[typed_path("/rooms/{code}/start")]
+pub struct StartPath {
+    code: String
+}
+
 #[derive(Deserialize)]
 pub struct JoinForm {
     name: String,
@@ -35,10 +44,36 @@ pub struct JoinForm {
 
 pub fn router () -> Router<RoomsState> {
     Router::new()
+        .typed_post(leave_room)
+        .typed_post(start_game)
+        .route_layer(from_fn(force_room_membership))
         .typed_get(make_room)
         .typed_get(room_index)
         .typed_post(join_room)
-        .typed_post(leave_room)
+
+}
+
+async fn force_room_membership (
+    Path(params): Path<HashMap<String, String>>,
+    session: Session, 
+    request: Request, 
+    next: Next) -> Response {
+    let Some(player_session_room) = session.get("player_room").await.unwrap() else {
+        return Redirect::to("/").into_response();
+    };
+
+    if let Some(code) = params.get("code") {
+        if player_session_room != *code {
+            let path = RoomPath { code: player_session_room };
+            return Redirect::to(&path.to_uri().to_string()).into_response();
+        }
+    };
+
+    if session.get::<Uuid>("player_uuid").await.unwrap().is_none() {
+        return Redirect::to("/").into_response();
+    };
+
+    return next.run(request).await;
 }
 
 pub async fn make_room(_: CreatePath, State(room_state): State<RoomsState>) -> Html<String> {
@@ -123,15 +158,6 @@ pub async fn leave_room (
     session: Session,
     State(room_state): State<RoomsState>) -> Redirect {
 
-    let Some(player_session_room) = session.get("player_room").await.unwrap() else {
-        return Redirect::to("/");
-    };
-
-    if player_session_room != code {
-        let path = RoomPath { code: player_session_room };
-        return Redirect::to(&path.to_uri().to_string());
-    }
-
     let Some(player_session_id) = session.get("player_uuid").await.unwrap() else {
         return Redirect::to("/");
     };
@@ -150,4 +176,19 @@ pub async fn leave_room (
     session.clear().await;
 
     return Redirect::to("/");
+}
+
+pub async fn start_game (    
+    StartPath { code }: StartPath, 
+    State(room_state): State<RoomsState>) -> Redirect {
+
+    let mut locked_manager = room_state.manager.lock().unwrap();
+    if let Some(room) = locked_manager.get_mut_room_by_code(&code) {
+        room.start_game();
+    }
+
+    let path = RoomPath { code };
+
+    return Redirect::to(&path.to_uri().to_string());
+
 }

@@ -29,21 +29,22 @@ impl GameRoom {
     /// 
     /// Players can only be added while the game is not running.
     /// If the game is running, this does nothing.
+    /// If the player's id already is in the room, this does nothing.
     /// 
     /// # Arguments
     /// 
-    /// * `new_player` - The player to add.  The player must not exist in the room,
-    ///                  duplicate turns will result otherwise.
+    /// * `new_player` - The player to add.  
+    ///
     pub fn add_player (&mut self, new_player: Player) {
-        if !self.running {
-            let players_id = new_player.get_id();
+        let players_id = new_player.get_id();
 
-            self.players.insert(players_id, new_player);
-            self.order.push(players_id);
+        if self.running || self.players.contains_key(&players_id) { return }
 
-            if self.current_player.is_none() {
-                self.current_player = Some(0); // We have a player now, so they are the current
-            }
+        self.players.insert(players_id, new_player);
+        self.order.push(players_id);
+
+        if self.current_player.is_none() {
+            self.current_player = Some(0); // We have a player now, so they are the current
         }
     }
 
