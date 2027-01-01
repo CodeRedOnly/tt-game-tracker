@@ -38,18 +38,15 @@ fn player_lookup_works_for_get_current_player () {
 
     assert_eq!(Some(&p1), game_room.get_current_player());
 
-    let mut new_index = p2.get_id();
-    game_room.set_current_player(new_index);
+    game_room.set_current_player(1usize);
 
     assert_eq!(Some(&p2), game_room.get_current_player());
 
-    new_index = p1.get_id();
-    game_room.set_current_player(new_index);
+    game_room.set_current_player(0usize);
 
     assert_eq!(Some(&p1), game_room.get_current_player());
 
-    new_index = uuid!("67e55044-10b1-426f-9247-bb680e5fe0c8"); //This is the sample UUID from the documentation
-    game_room.set_current_player(new_index);
+    game_room.set_current_player(6usize);
 
     assert_eq!(Some(&p1), game_room.get_current_player());
 }
@@ -61,6 +58,6 @@ fn empty_rooms_dont_error () {
     assert_eq!(0, game_room.player_count());
     assert_eq!(None, game_room.get_current_player());
 
-    game_room.set_current_player(uuid!("67e55044-10b1-426f-9247-bb680e5fe0c8"));
+    game_room.set_current_player(1usize);
     assert_eq!(None, game_room.get_current_player());
 }
