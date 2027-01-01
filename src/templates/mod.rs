@@ -15,8 +15,8 @@ pub struct CreatePage {
 }
 
 #[derive(Template)]
-#[template(path = "join.html")]
-pub struct JoinPage<'a> {
+#[template(path = "room.html")]
+pub struct RoomPage<'a> {
     pub code: &'a String,
     pub players: &'a HashMap<Uuid, Player>,
     pub join_action: String,
