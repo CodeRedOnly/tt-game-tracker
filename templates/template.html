@@ -11,6 +11,7 @@
                 text-align: center;
             }
         </style>
+        {% block header_styles %}{% endblock %}
     </head>
     <body>
         <header>
@@ -28,4 +29,6 @@
             All Rights Reserved.
         </footer>
     </body>
+    {% block footer_js %}{% endblock %}
+
 </html>

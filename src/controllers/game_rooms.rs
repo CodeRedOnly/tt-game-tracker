@@ -8,7 +8,7 @@ use tower_sessions::Session;
 use uuid::Uuid;
 
 use crate::RoomsState;
-use crate::templates::{CreatePage, RoomPage};
+use crate::templates::rooms::{CreatePage, RoomPage, RunPage};
 
 use axum::{response::Redirect, Router, Form};
 use axum_extra::routing::{RouterExt, TypedPath};
@@ -36,6 +36,12 @@ pub struct StartPath {
     code: String
 }
 
+#[derive(TypedPath, Deserialize)]
+#[typed_path("/rooms/{code}/run")]
+pub struct RunPath {
+    code: String
+}
+
 #[derive(Deserialize)]
 pub struct JoinForm {
     name: String,
@@ -46,6 +52,7 @@ pub fn router () -> Router<RoomsState> {
     Router::new()
         .typed_post(leave_room)
         .typed_post(start_game)
+        .typed_get(run_page)
         .route_layer(from_fn(force_room_membership))
         .typed_get(make_room)
         .typed_get(room_index)
@@ -109,12 +116,14 @@ pub async fn room_index (
     let path = RoomPath{ code: code.clone() };
     let join_action = path.to_uri().to_string();
     let leave_action = LeavePath{ code: code.clone() }.to_uri().to_string();
+    let start_action = StartPath{ code: code.clone() }.to_uri().to_string();
 
     let index_page = RoomPage{ 
         code: &path.code, 
         players: room.get_players(), 
         join_action,
         leave_action,
+        start_action,
         session_code
     };
 
@@ -187,8 +196,38 @@ pub async fn start_game (
         room.start_game();
     }
 
-    let path = RoomPath { code };
+    let path = RunPath { code };
 
     return Redirect::to(&path.to_uri().to_string());
+}
 
+pub async fn run_page (
+    RunPath { code }: RunPath, 
+    State(room_state): State<RoomsState>
+) -> Result<Html<String>, Redirect> {
+
+    let locked_manager = room_state.manager.lock().unwrap();
+    let Some(room) = locked_manager.get_room_by_code(&code) else {
+        return Err(Redirect::to("/"));
+    };
+
+    let fail_redirect = |code: String| {Err(Redirect::to(&RoomPath { code }.to_uri().to_string()))};
+
+    if !room.is_running() {
+        return fail_redirect(code);
+    }
+
+    let players = room.get_players();
+    let order = room.get_order();
+    let current_player = room.get_current_player().unwrap();
+
+    let page = RunPage {
+        code: &code,
+        players,
+        order, 
+        current_player,
+        time: 0u64
+    };
+
+    return Ok(Html(page.render().unwrap()));
 }

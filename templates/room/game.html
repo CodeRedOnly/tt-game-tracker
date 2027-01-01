@@ -1,0 +1,31 @@
+{% extends "template.html" %}
+
+{% block header_styles %}
+    <style>
+        .current {
+            border: solid 1px red;
+            padding: 2px;
+        }
+    </style>
+
+{% endblock %}
+
+{% block content %}
+    <h2>Welcome to room {{ code }}</h2>
+
+    <h3>Current Player: <span id="current_name">{{ current_player.name }}</span></h3>
+    <h4>Turn Start: <span id="time_start">{{ time }}</span></h4>
+
+    <hr />
+
+    <ul>
+        {% for id in order %}
+            {% if let Some(player) = players.get(id) %}
+                <li class='{% if player.get_id() == current_player.get_id() %}current{% endif %}'>{{ player.name }}</li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+
+    <!-- TODO: add an end turn button if you are the current player. -->
+
+{% endblock %}

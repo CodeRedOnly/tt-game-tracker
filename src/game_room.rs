@@ -130,6 +130,18 @@ impl GameRoom {
 
         self.current_turn = Some(GameTurn::new(self.order[player_index]));
     }
+
+    pub fn is_running(&self) -> bool {
+        self.running
+    }
+
+    pub fn get_order(&self) -> &Vec<Uuid> {
+        &self.order
+    }
+
+    pub fn get_current_uuid(&self) -> Option<usize> {
+        self.current_player
+    }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq)]
