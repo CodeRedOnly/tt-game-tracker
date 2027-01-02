@@ -47,7 +47,9 @@
             console.log(new_first_player);
             try {
                 document.querySelector(".current").classList.remove("current");
-            } catch(e){}
+            } catch(e){ 
+                //Just in case there isn't a current, for some reason
+            }
             document.querySelector("#player-" + new_first_player).classList.add("current");
         });
 
