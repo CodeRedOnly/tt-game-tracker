@@ -21,7 +21,7 @@
     <ul>
         {% for id in order %}
             {% if let Some(player) = players.get(id) %}
-                <li class='{% if player.get_id() == current_player.get_id() %}current{% endif %}'>{{ player.name }}</li>
+                <li id='player-{{ player.get_id() }}' class='{% if player.get_id() == current_player.get_id() %}current{% endif %}'>{{ player.name }}</li>
             {% endif %}
         {% endfor %}
     </ul>
@@ -42,7 +42,13 @@
         });
 
         socket.addEventListener("message", (event) => {
-            console.log(event.data);
+            const data = JSON.parse(event.data);
+            const new_first_player = data.player_id;
+            console.log(new_first_player);
+            try {
+                document.querySelector(".current").classList.remove("current");
+            } catch(e){}
+            document.querySelector("#player-" + new_first_player).classList.add("current");
         });
 
         document.querySelector("#end").addEventListener("click", () => {

@@ -159,9 +159,17 @@ impl GameRoom {
     pub fn get_current_uuid(&self) -> Option<usize> {
         self.current_player
     }
+
+    pub fn get_state_json(&self) -> Result<String, String> {
+        if let Some(turn) = &self.current_turn {
+            return Ok(serde_json::to_string(&turn).unwrap());
+        } else {
+            return Err("Something went wrong".into());
+        }
+    }
 }
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, serde::Serialize)]
 struct GameTurn {
     player_id: Uuid,
     start: u64,

@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use rand::Rng;
 use rand::prelude::IndexedRandom;
+use tokio::sync::broadcast;
+
 use crate::game_room::GameRoom;
 
 const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -10,12 +12,16 @@ const FAIL_DELETE_STRING: &str = "Game code not found";
 
 #[derive(Clone)]
 pub struct RoomsManager {
-    active_rooms: HashMap<String, GameRoom>
+    active_rooms: HashMap<String, GameRoom>,
+    broadcast_channels: HashMap<String, broadcast::Sender<String>>
 }
 
 impl RoomsManager {
     pub fn new () -> RoomsManager {
-        Self { active_rooms: HashMap::new() }
+        Self { 
+            active_rooms: HashMap::new(),
+            broadcast_channels: HashMap::new()
+        }
     }
 
     pub fn get_room_count (&self) -> usize {
@@ -47,6 +53,9 @@ impl RoomsManager {
         let game_room = GameRoom::new();
         self.active_rooms.insert(room_code.clone(), game_room);
 
+        let (sender, _) = broadcast::channel::<String>(32);
+        self.broadcast_channels.insert(room_code.clone(), sender);
+
         return room_code;
     }
 
@@ -56,6 +65,29 @@ impl RoomsManager {
 
     pub fn get_mut_room_by_code (&mut self, room_code: &String) -> Option<&mut GameRoom> {
         self.active_rooms.get_mut(room_code)
+    }
+
+    pub fn subscribe_to_channel_by_code(&self, room_code: &String) -> Option<broadcast::Receiver<String>> {
+        match self.broadcast_channels.get(room_code) {
+            Some(sender) => {
+                return Some(sender.subscribe());
+            },
+            None => { return None }
+        }
+    }
+
+    pub fn broadcast_state_to_channel_by_code(&self, room_code: &String) -> bool {
+        match (
+            self.active_rooms.get(room_code),
+            self.broadcast_channels.get(room_code)
+         ) {
+            (Some(room), Some(sender)) => {
+                if let Ok(state_string) = room.get_state_json() {
+                    return sender.send(state_string).is_ok();
+                } else { return false;}
+            },
+            _ => { return false; }
+        }
     }
 
     pub fn destroy_room(&mut self, room_code: &String) -> Result <(), &str> {

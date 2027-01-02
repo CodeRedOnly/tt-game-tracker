@@ -15,6 +15,9 @@ use axum::{response::Redirect, Router, Form};
 use axum_extra::routing::{RouterExt, TypedPath};
 use serde::Deserialize;
 
+use tokio::sync::broadcast;
+use tokio;
+
 #[derive(TypedPath, Deserialize)]
 #[typed_path("/rooms/new")]
 pub struct CreatePath;
@@ -251,48 +254,54 @@ async fn connect_room_socket (
     session: Session,
     ws: WebSocketUpgrade
 ) -> Response {
-    return ws.on_upgrade(| socket: WebSocket | ws_response(socket, code, session, room_state));
+    let receiver = 'rec: {
+        let locked_manager = room_state.manager.lock().unwrap();
+        let Some(receiver) = locked_manager.subscribe_to_channel_by_code(&code) else {
+            panic!("Couldn't find channel!");
+        };
+        break 'rec receiver;
+    };
+    return ws.on_upgrade(| socket: WebSocket | ws_response(socket, receiver, code, session, room_state));
 }
 
 async fn ws_response ( 
     mut socket: WebSocket, 
+    mut receiver: broadcast::Receiver<String>,
     code: String,
     session: Session,
     room_state: RoomsState ) {
-    while let Some(message) = socket.recv().await {
-        let Ok(message) = message else {
-            return;
-        };
 
-        match message {
-            Message::Text(text) => {
-                if text.as_str() == "End Turn" {
-                    let Ok(uuid_option) = session.get::<Uuid>("player_uuid").await else {return; };
-                    let new_player: Result<Uuid, String> = 'id : {
-                        let mut locked_manager = room_state.manager.lock().unwrap();
-                        let Some(room) = locked_manager.get_mut_room_by_code(&code) else {
-                            return;
-                        };
+    loop {
+        tokio::select! {
+            message = socket.recv() => {
+                let Some(Ok(message)) = message else {
+                    return;
+                };
 
-                        if uuid_option.is_none_or(|uuid| !room.is_current_player(&uuid)) { break 'id Err("You aren't the current player".into()); }
+                match message {
+                    Message::Text(text) => {
+                        if text.as_str() == "End Turn" {
+                            let Ok(uuid_option) = session.get::<Uuid>("player_uuid").await else {return; };
+                         
+                            let mut locked_manager = room_state.manager.lock().unwrap();
+                            let Some(room) = locked_manager.get_mut_room_by_code(&code) else {
+                                return;
+                            };
 
-                        room.advance_player();
+                            if uuid_option.is_none_or(|uuid| !room.is_current_player(&uuid)) { continue; }
 
-                        let Some(new_current_player) = room.get_current_player() else { return };
-                        break 'id Ok(new_current_player.get_id());
-                    };
-                    match new_player {
-                        Ok(uuid) => {
-                            if socket.send(format!("Turn Ended! New Player Id: {uuid}").into()).await.is_err() { return; }
-                        },
-                        Err(msg) => {
-                            if socket.send(msg.into()).await.is_err() { return ; }
+                            room.advance_player();
+
+                            locked_manager.broadcast_state_to_channel_by_code(&code);                                
                         }
-                    }
-                }
+                    },
+                    _ => {}
+                };
             }
-            _ => {}
-        };
-
+            event = receiver.recv() => {
+                let Ok(message) = event else { return; };
+                if socket.send(message.into()).await.is_err() { return; }
+            }
+        }
     }
 }
