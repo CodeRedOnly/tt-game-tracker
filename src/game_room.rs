@@ -105,6 +105,18 @@ impl GameRoom {
         }
     }
 
+    /// Advances to the next player in turn order
+    /// 
+    /// If the game is not running, or current_player is not set, this does nothing.
+    pub fn advance_player (&mut self) {
+        if self.running && let Some(current_player) = self.current_player {
+            self.end_current_turn();
+            let next_player = (current_player + 1) % self.order.len();
+            self.current_player = Some(next_player);
+            self.current_turn = Some(GameTurn::new(self.order[next_player]));
+        }
+    }
+
     fn end_current_turn (&mut self) {
         if let Some(mut turn) = self.current_turn.take() {
             turn.end();

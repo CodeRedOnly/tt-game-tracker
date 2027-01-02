@@ -28,5 +28,6 @@ pub struct RunPage<'a> {
     pub players: &'a HashMap<Uuid, Player>,
     pub order: &'a Vec<Uuid>,
     pub current_player: &'a Player,
-    pub time: u64
+    pub time: u64,
+    pub socket_uri: String
 }

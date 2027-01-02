@@ -1,4 +1,5 @@
 use axum::extract::{State, Request, Path};
+use axum::extract::ws::{WebSocketUpgrade, WebSocket, Message};
 use axum::response::{Html, Response, IntoResponse};
 use axum::middleware::{from_fn, Next};
 use std::collections::HashMap;
@@ -42,6 +43,12 @@ pub struct RunPath {
     code: String
 }
 
+#[derive(TypedPath, Deserialize)]
+#[typed_path("/rooms/{code}/ws")]
+pub struct WsPath {
+    code: String
+}
+
 #[derive(Deserialize)]
 pub struct JoinForm {
     name: String,
@@ -53,6 +60,7 @@ pub fn router () -> Router<RoomsState> {
         .typed_post(leave_room)
         .typed_post(start_game)
         .typed_get(run_page)
+        .typed_get(connect_room_socket)
         .route_layer(from_fn(force_room_membership))
         .typed_get(make_room)
         .typed_get(room_index)
@@ -220,14 +228,54 @@ pub async fn run_page (
     let players = room.get_players();
     let order = room.get_order();
     let current_player = room.get_current_player().unwrap();
+    let socket_uri = WsPath { code: code.clone() }.to_uri().to_string();
 
     let page = RunPage {
         code: &code,
         players,
         order, 
         current_player,
-        time: 0u64
+        time: 0u64,
+        socket_uri
     };
 
     return Ok(Html(page.render().unwrap()));
+}
+
+async fn connect_room_socket (
+    WsPath { code }: WsPath,
+    State(room_state): State<RoomsState>,
+    session: Session,
+    ws: WebSocketUpgrade
+) -> Response {
+    return ws.on_upgrade(| socket: WebSocket | ws_response(socket, code, session, room_state));
+}
+
+async fn ws_response ( 
+    mut socket: WebSocket, 
+    code: String,
+    session: Session,
+    room_state: RoomsState ) {
+    while let Some(message) = socket.recv().await {
+        let Ok(message) = message else {
+            return;
+        };
+
+        if message == String::from("End Turn").into() {
+            let new_player = 'id : {
+                let mut locked_manager = room_state.manager.lock().unwrap();
+                let Some(room) = locked_manager.get_mut_room_by_code(&code) else {
+                    return;
+                };
+
+                room.advance_player();
+                let Some(current_player) = room.get_current_player() else { return };
+                break 'id current_player.get_id();
+            };
+
+            if socket.send(format!("Turn Ended! New Player Id: {new_player}").into()).await.is_err() {
+                return;
+            }
+        }
+    }
 }

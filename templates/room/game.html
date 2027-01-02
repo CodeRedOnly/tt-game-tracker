@@ -27,5 +27,32 @@
     </ul>
 
     <!-- TODO: add an end turn button if you are the current player. -->
+     <button type='button' id='end'>End Turn</button>
 
+{% endblock %}
+
+{% block footer_js %}
+    <script>
+        const socket = new WebSocket(
+            `ws://${location.host}{{ socket_uri }}`
+        );
+
+        socket.addEventListener("open", () => {
+            console.log("WebSocket connected");
+        });
+
+        socket.addEventListener("message", (event) => {
+            console.log(event.data);
+        });
+
+        document.querySelector("#end").addEventListener("click", () => {
+            if (socket.readyState === WebSocket.OPEN) {
+                socket.send("End Turn");
+            }
+        });
+
+        socket.addEventListener("close", () => {
+            console.log("WebSocket disconnected");
+        });        
+    </script>
 {% endblock %}
