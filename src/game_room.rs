@@ -72,6 +72,11 @@ impl GameRoom {
             .and_then(|i| self.players.get(i))
     }
 
+    pub fn is_current_player (&self, check_id: &Uuid) -> bool {
+        let Some(current) = self.current_player else { return false; };
+        return self.order[current] == *check_id;
+    }
+
     pub fn get_players (&self) -> &HashMap<Uuid, Player> {
         &self.players
     }

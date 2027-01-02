@@ -125,6 +125,7 @@ pub async fn room_index (
     let join_action = path.to_uri().to_string();
     let leave_action = LeavePath{ code: code.clone() }.to_uri().to_string();
     let start_action = StartPath{ code: code.clone() }.to_uri().to_string();
+    let room_link = RoomPath { code: code.clone() }.to_uri().to_string();
 
     let index_page = RoomPage{ 
         code: &path.code, 
@@ -132,7 +133,8 @@ pub async fn room_index (
         join_action,
         leave_action,
         start_action,
-        session_code
+        session_code,
+        room_link
     };
 
     return Ok(Html(index_page.render().unwrap()));
@@ -230,6 +232,7 @@ pub async fn run_page (
     let current_player = room.get_current_player().unwrap();
     let socket_uri = WsPath { code: code.clone() }.to_uri().to_string();
 
+
     let page = RunPage {
         code: &code,
         players,
@@ -261,21 +264,35 @@ async fn ws_response (
             return;
         };
 
-        if message == String::from("End Turn").into() {
-            let new_player = 'id : {
-                let mut locked_manager = room_state.manager.lock().unwrap();
-                let Some(room) = locked_manager.get_mut_room_by_code(&code) else {
-                    return;
-                };
+        match message {
+            Message::Text(text) => {
+                if text.as_str() == "End Turn" {
+                    let Ok(uuid_option) = session.get::<Uuid>("player_uuid").await else {return; };
+                    let new_player: Result<Uuid, String> = 'id : {
+                        let mut locked_manager = room_state.manager.lock().unwrap();
+                        let Some(room) = locked_manager.get_mut_room_by_code(&code) else {
+                            return;
+                        };
 
-                room.advance_player();
-                let Some(current_player) = room.get_current_player() else { return };
-                break 'id current_player.get_id();
-            };
+                        if uuid_option.is_none_or(|uuid| !room.is_current_player(&uuid)) { break 'id Err("You aren't the current player".into()); }
 
-            if socket.send(format!("Turn Ended! New Player Id: {new_player}").into()).await.is_err() {
-                return;
+                        room.advance_player();
+
+                        let Some(new_current_player) = room.get_current_player() else { return };
+                        break 'id Ok(new_current_player.get_id());
+                    };
+                    match new_player {
+                        Ok(uuid) => {
+                            if socket.send(format!("Turn Ended! New Player Id: {uuid}").into()).await.is_err() { return; }
+                        },
+                        Err(msg) => {
+                            if socket.send(msg.into()).await.is_err() { return ; }
+                        }
+                    }
+                }
             }
-        }
+            _ => {}
+        };
+
     }
 }

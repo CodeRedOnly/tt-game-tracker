@@ -18,7 +18,8 @@ pub struct RoomPage<'a> {
     pub join_action: String,
     pub leave_action: String,
     pub start_action: String,
-    pub session_code: String
+    pub session_code: String,
+    pub room_link: String
 }
 
 #[derive(Template)]

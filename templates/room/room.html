@@ -1,7 +1,7 @@
 {% extends "template.html" %}
 
 {% block content %}
-    <h2>Welcome to room {{ code }}</h2>
+    <h2>Welcome to room <a href="{{ room_link }}">{{ code }}</a></h2>
     <h3>Current Players</h3>
     <ul>
         {% for (id, player) in players %}
